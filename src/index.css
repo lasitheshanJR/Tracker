@@ -58,6 +58,25 @@ h3,
   box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.08);
 }
 
+/* Subtle cyber background grid for Authorize Gate */
+.cyber-grid {
+  background-image:
+    linear-gradient(to right, rgba(16, 185, 129, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 185, 129, 0.09) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Stealth privacy masking mode (hover a card to peek) */
+.privacy-masked .card {
+  filter: blur(9px);
+  transition: filter 180ms ease;
+  user-select: none;
+}
+
+.privacy-masked .card:hover {
+  filter: blur(0px);
+}
+
 @media print {
   .no-print {
     display: none !important;

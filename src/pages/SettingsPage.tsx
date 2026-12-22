@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { Download, Upload, Trash2, RotateCcw, Check } from 'lucide-react';
+import { Download, Upload, Trash2, RotateCcw, Check, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { EXPENSE_CATEGORIES } from '../data/constants';
 import { exportAppData } from '../utils/storage';
 import { AppData } from '../types';
 
 export function SettingsPage() {
-  const { data, updateSettings, replaceAllData, clearAllData, resetSampleData } = useApp();
+  const { data, updateSettings, replaceAllData, clearAllData, resetSampleData, setActivePage } = useApp();
   const fileRef = useRef<HTMLInputElement>(null);
   const [savedMsg, setSavedMsg] = useState('');
 
@@ -40,8 +40,29 @@ export function SettingsPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-slate-900">Settings & Backup</h1>
         <p className="text-sm text-slate-500 mt-0.5">
-          All your tasks, diary, finances, and stocks are stored privately in your browser’s local storage.
+          All your tasks, diary, finances, and stocks are stored in your encrypted AES-256-GCM local vault.
         </p>
+      </div>
+
+      {/* Security Center shortcut */}
+      <div className="p-4 rounded-2xl bg-slate-950 text-white border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-400">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="font-display font-bold text-sm">Recommended: Encrypted .llvault Backups & 2FA</div>
+            <div className="text-xs text-slate-400 mt-0.5">
+              Manage master passphrase rotation, TOTP 2FA, auto-lock timers, integrity checks, and password-protected backups.
+            </div>
+          </div>
+        </div>
+        <button
+          onClick={() => setActivePage('security')}
+          className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shrink-0 cursor-pointer"
+        >
+          Open Cyber Security
+        </button>
       </div>
 
       {savedMsg && (
@@ -142,16 +163,25 @@ export function SettingsPage() {
       {/* Backup & Data Controls */}
       <section className="card p-5 sm:p-6 space-y-4">
         <h2 className="font-display font-bold text-lg text-slate-900">Backup & Data Management</h2>
+        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <span>
+            Plaintext JSON exports are <strong>unencrypted</strong>. Prefer encrypted <code className="font-mono">.llvault</code> backups inside the <strong>Cyber Security</strong> page.
+          </span>
+        </div>
         <div className="flex flex-wrap gap-3">
           <button
             onClick={() => {
+              if (!confirm('Export an UNENCRYPTED plaintext JSON file? Anyone who opens this file can read all your diary, finance, and stock data.')) {
+                return;
+              }
               exportAppData(data);
-              flash('JSON backup downloaded.');
+              flash('Unencrypted JSON backup downloaded.');
             }}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            Export JSON Backup
+            Export Unencrypted JSON
           </button>
 
           <button
