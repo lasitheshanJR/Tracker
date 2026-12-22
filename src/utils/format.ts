@@ -74,7 +74,14 @@ export function formatCompactCurrency(amount: number, currency: 'LKR' | 'USD' = 
 }
 
 export function createId(prefix = 'id'): string {
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const bytes = new Uint8Array(6);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${prefix}_${Date.now().toString(36)}_${hex}`;
 }
 
 export function relativeDayLabel(dateStr: string, todayStr: string): string {

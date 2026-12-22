@@ -5,6 +5,7 @@ export type NavPage =
   | 'diary'
   | 'finance'
   | 'stocks'
+  | 'security'
   | 'settings';
 
 export type TaskPriority = 'high' | 'medium' | 'low';
@@ -164,4 +165,58 @@ export interface SriLankanHoliday {
   mercantile: boolean;
   poya: boolean;
   note?: string;
+}
+
+export type SecurityAuditAction =
+  | 'vault_created'
+  | 'unlock_success'
+  | 'unlock_recovery'
+  | 'unlock_failed'
+  | 'lock_manual'
+  | 'lock_auto'
+  | 'lock_tab_hide'
+  | 'passphrase_changed'
+  | 'recovery_rotated'
+  | 'totp_enabled'
+  | 'totp_disabled'
+  | 'backup_exported'
+  | 'backup_imported'
+  | 'integrity_pass'
+  | 'integrity_fail'
+  | 'policy_updated'
+  | 'legacy_migrated'
+  | 'lockout_triggered';
+
+export interface SecurityAuditEvent {
+  id: string;
+  timestamp: string; // ISO string
+  action: SecurityAuditAction;
+  severity: 'info' | 'warning' | 'critical';
+  detail: string;
+}
+
+export interface SecurityConfig {
+  autoLockMinutes: number; // 0 = never, otherwise 1, 2, 5, 15, 30
+  lockOnTabHide: boolean;
+  blurOnWindowBlur: boolean;
+  defaultPrivacyMask: boolean;
+  maxFailedAttemptsBeforeWipe: number; // 0 = disabled, otherwise 5..20
+}
+
+export interface VaultSecurityState {
+  totpSecret: string | null;
+  totpEnabled: boolean;
+  config: SecurityConfig;
+  auditLog: SecurityAuditEvent[];
+  lastIntegrityCheck?: {
+    timestamp: string;
+    ok: boolean;
+    ciphertextBytes: number;
+  };
+  lastUnlockAt?: string;
+}
+
+export interface VaultPayload {
+  data: AppData;
+  security: VaultSecurityState;
 }

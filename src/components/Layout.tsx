@@ -6,14 +6,19 @@ import {
   BookOpen,
   Wallet,
   TrendingUp,
+  ShieldCheck,
   Settings,
   Plus,
   Moon,
   Menu,
   X,
   Sparkles,
+  Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useSecurity } from '../context/SecurityContext';
 import { NavPage } from '../types';
 import { getHolidayByDate, getUpcomingHolidays } from '../data/sriLankanHolidays';
 import { formatLongDate, formatShortDate, relativeDayLabel } from '../utils/format';
@@ -25,11 +30,13 @@ const NAV_ITEMS: { id: NavPage; label: string; shortLabel: string; icon: React.C
   { id: 'diary', label: 'Daily Diary', shortLabel: 'Diary', icon: BookOpen },
   { id: 'finance', label: 'Financial Tracker', shortLabel: 'Finance', icon: Wallet },
   { id: 'stocks', label: 'Stock Tracker', shortLabel: 'Stocks', icon: TrendingUp },
+  { id: 'security', label: 'Cyber Security', shortLabel: 'Security', icon: ShieldCheck },
   { id: 'settings', label: 'Settings & Backup', shortLabel: 'Settings', icon: Settings },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { activePage, setActivePage, today, data, setQuickExpenseOpen, openCalendarForDate } = useApp();
+  const { lockVault, privacyMasked, togglePrivacyMask, isSaving, securityState } = useSecurity();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const todayHoliday = getHolidayByDate(today);
@@ -108,14 +115,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {/* Quick Expense Button */}
-        <div className="p-3 pt-0">
+        {/* Quick Expense & Lock Buttons */}
+        <div className="p-3 pt-0 space-y-2">
           <button
             onClick={() => setQuickExpenseOpen(true)}
             className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition-colors cursor-pointer shadow-sm"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             Log Expense / Income
+          </button>
+          <button
+            onClick={() => lockVault('manual')}
+            className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 font-semibold text-xs transition-colors cursor-pointer"
+            title="Shortcut: Ctrl+Shift+L"
+          >
+            <Lock className="w-3.5 h-3.5 text-emerald-400" />
+            Lock Encrypted Vault
           </button>
         </div>
       </aside>
@@ -191,7 +206,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               {todayHoliday && (
                 <button
                   onClick={() => openCalendarForDate(today)}
@@ -204,7 +219,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               {!todayHoliday && nextHoliday && (
                 <button
                   onClick={() => openCalendarForDate(nextHoliday.date)}
-                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50/80 text-amber-800 border border-amber-200/80 hover:bg-amber-100 cursor-pointer"
+                  className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50/80 text-amber-800 border border-amber-200/80 hover:bg-amber-100 cursor-pointer"
                 >
                   <Moon className="w-3.5 h-3.5 text-amber-600" />
                   <span>
@@ -212,6 +227,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </span>
                 </button>
               )}
+              <span
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                title={securityState?.totpEnabled ? 'AES-256-GCM Encrypted + 2FA' : 'AES-256-GCM Encrypted'}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${isSaving ? 'bg-amber-500 animate-ping' : 'bg-emerald-500'}`} />
+                {isSaving ? 'Encrypting' : 'AES-256'}
+              </span>
+              <button
+                onClick={togglePrivacyMask}
+                className={`p-2 rounded-xl border text-xs transition-colors cursor-pointer ${
+                  privacyMasked
+                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+                title={privacyMasked ? 'Show sensitive content' : 'Privacy mask (blur sensitive content)'}
+                aria-label="Toggle privacy masking"
+              >
+                {privacyMasked ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+              <button
+                onClick={() => lockVault('manual')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                title="Lock Vault (Ctrl+Shift+L)"
+              >
+                <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="hidden sm:inline">Lock</span>
+              </button>
               <button
                 onClick={() => setQuickExpenseOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer"
@@ -225,7 +267,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
+        <main
+          className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10 ${
+            privacyMasked && activePage !== 'security' && activePage !== 'settings' ? 'privacy-masked' : ''
+          }`}
+        >
           {children}
         </main>
 

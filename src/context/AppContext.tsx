@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import {
   AppData,
   CalendarEvent,
@@ -11,7 +11,6 @@ import {
   Transaction,
   UserSettings,
 } from '../types';
-import { loadAppData, saveAppData } from '../utils/storage';
 import { createEmptyData, createSampleData } from '../data/sampleData';
 import { createId, toLocalDateStr } from '../utils/format';
 
@@ -63,16 +62,29 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [data, setData] = useState<AppData>(() => loadAppData());
+export function AppProvider({
+  initialData,
+  onDataChange,
+  children,
+}: {
+  initialData: AppData;
+  onDataChange: (next: AppData) => void;
+  children: React.ReactNode;
+}) {
+  const [data, setData] = useState<AppData>(initialData);
   const [activePage, setActivePage] = useState<NavPage>('home');
   const [today] = useState<string>(() => toLocalDateStr());
   const [selectedDate, setSelectedDate] = useState<string>(() => toLocalDateStr());
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
+  const isFirstRender = useRef(true);
 
   useEffect(() => {
-    saveAppData(data);
-  }, [data]);
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    onDataChange(data);
+  }, [data, onDataChange]);
 
   const openDiaryForDate = useCallback((date: string) => {
     setSelectedDate(date);
